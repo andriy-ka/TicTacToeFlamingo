@@ -1,41 +1,45 @@
 package com.flamingo.session.service;
 
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.util.List;
+import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 @Component
 public class SseEmitterRegistry {
 
-    private final ConcurrentHashMap<String, List<SseEmitter>> emitters = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, SseEmitter> emitters = new ConcurrentHashMap<>();
 
     public SseEmitter register(String sessionId) {
-        SseEmitter emitter = new SseEmitter(Long.MAX_VALUE);
-        emitters.computeIfAbsent(sessionId, k -> new CopyOnWriteArrayList<>()).add(emitter);
-
-        Runnable cleanup = () -> remove(sessionId, emitter);
-        emitter.onCompletion(cleanup);
-        emitter.onTimeout(cleanup);
-        emitter.onError(e -> cleanup.run());
-
+        SseEmitter emitter = new SseEmitter(300_000L);
+        emitters.put(sessionId, emitter);
+        emitter.onCompletion(() -> emitters.remove(sessionId));
+        emitter.onTimeout(() -> emitters.remove(sessionId));
+        emitter.onError(e -> emitters.remove(sessionId));
         return emitter;
     }
 
-    public List<SseEmitter> getEmitters(String sessionId) {
-        return emitters.getOrDefault(sessionId, List.of());
-    }
-
-    public void removeAll(String sessionId) {
-        emitters.remove(sessionId);
-    }
-
-    private void remove(String sessionId, SseEmitter emitter) {
-        List<SseEmitter> list = emitters.get(sessionId);
-        if (list != null) {
-            list.remove(emitter);
+    public void send(String sessionId, String eventName, Object data) {
+        SseEmitter emitter = emitters.get(sessionId);
+        if (emitter == null) return;
+        try {
+            emitter.send(SseEmitter.event()
+                    .name(eventName)
+                    .data(data, MediaType.APPLICATION_JSON));
+        } catch (IOException e) {
+            emitters.remove(sessionId);
         }
+    }
+
+    public void complete(String sessionId) {
+        SseEmitter emitter = emitters.remove(sessionId);
+        if (emitter != null) emitter.complete();
+    }
+
+    public void completeWithError(String sessionId, Throwable t) {
+        SseEmitter emitter = emitters.remove(sessionId);
+        if (emitter != null) emitter.completeWithError(t);
     }
 }
