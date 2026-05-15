@@ -21,7 +21,7 @@ public class Game {
     @Column(name = "board_state", length = 9, nullable = false)
     private String boardState;
 
-    @Column(name = "current_player", length = 1)
+    @Column(name = "current_player", columnDefinition = "varchar(1)")
     private Character currentPlayer;
 
     @Enumerated(EnumType.STRING)
