@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe — Distributed</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+    <h1>Tic Tac Toe <span class="subtitle">Distributed</span></h1>
+
+    <div class="layout">
+
+        <!-- Left panel: controls -->
+        <div class="panel controls-panel">
+            <div class="section">
+                <div class="section-label">Difficulty</div>
+                <div class="difficulty-group">
+                    <button class="difficulty-btn active" data-difficulty="EASY">Easy</button>
+                    <button class="difficulty-btn" data-difficulty="MEDIUM">Medium</button>
+                    <button class="difficulty-btn" data-difficulty="HARD">Hard</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-label">Move Delay: <span id="delay-value">500ms</span></div>
+                <input type="range" id="delay-slider" min="100" max="3000" value="500" step="100">
+            </div>
+
+            <button id="start-btn" class="start-btn">&#9654; Start Simulation</button>
+
+            <div class="section status-section">
+                <div class="sse-indicator">
+                    <span id="sse-dot" class="sse-dot"></span>
+                    <span id="sse-label">SSE disconnected</span>
+                </div>
+                <div id="status-badge" class="status-badge">Ready</div>
+            </div>
+        </div>
+
+        <!-- Right panel: board + log -->
+        <div class="panel game-panel">
+            <div class="board">
+                <div class="cell" data-row="0" data-col="0"></div>
+                <div class="cell" data-row="0" data-col="1"></div>
+                <div class="cell" data-row="0" data-col="2"></div>
+                <div class="cell" data-row="1" data-col="0"></div>
+                <div class="cell" data-row="1" data-col="1"></div>
+                <div class="cell" data-row="1" data-col="2"></div>
+                <div class="cell" data-row="2" data-col="0"></div>
+                <div class="cell" data-row="2" data-col="1"></div>
+                <div class="cell" data-row="2" data-col="2"></div>
+            </div>
+
+            <div class="log-section">
+                <div class="log-title">Move History</div>
+                <div id="move-log" class="move-log"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
