@@ -1,0 +1,10 @@
+target/
+*.class
+*.jar
+*.war
+*.iml
+.idea/
+.vscode/
+*.DS_Store
+.env
+.superpowers/
