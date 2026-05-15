@@ -61,33 +61,37 @@ body {
     overflow-x: hidden;
 }
 
-/* ── Ambient animated blobs ───────────────────────────────────── */
-.ambient {
+/* ── Animated dotted surface (Three.js canvas mount) ──────────── */
+.dotted-surface {
     position: fixed;
     inset: 0;
     z-index: 0;
-    overflow: hidden;
     pointer-events: none;
+    overflow: hidden;
 }
 
-.blob {
-    position: absolute;
-    width: 520px;
-    height: 520px;
-    border-radius: 50%;
-    filter: blur(120px);
-    opacity: 0.32;
-    animation: drift 22s var(--ease) infinite alternate;
+.dotted-surface canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
 }
 
-.blob-x    { top: -180px; left: -120px; background: #2563eb; }
-.blob-o    { bottom: -200px; right: -120px; background: #db2777; animation-duration: 26s; animation-delay: -8s; }
-.blob-gold { top: 40%; left: 50%; background: #f59e0b; opacity: 0.14; animation-duration: 30s; animation-delay: -4s; }
-
-@keyframes drift {
-    0%   { transform: translate3d(0, 0, 0) scale(1); }
-    50%  { transform: translate3d(60px, -40px, 0) scale(1.1); }
-    100% { transform: translate3d(-50px, 50px, 0) scale(0.95); }
+/* Soft center glow blending the surface with brand color */
+.ambient-glow {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 90vmin;
+    height: 90vmin;
+    transform: translate(-50%, -55%);
+    pointer-events: none;
+    z-index: 0;
+    background:
+        radial-gradient(ellipse at center,
+            rgba(56, 189, 248, 0.10) 0%,
+            rgba(244, 114, 182, 0.06) 35%,
+            transparent 60%);
+    filter: blur(40px);
 }
 
 /* ── Container & hero ─────────────────────────────────────────── */
@@ -727,5 +731,5 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
-    .blob { display: none; }
+    .dotted-surface { opacity: 0.4; }
 }

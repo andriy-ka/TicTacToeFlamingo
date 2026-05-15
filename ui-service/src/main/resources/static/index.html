@@ -8,15 +8,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js" defer></script>
 </head>
 <body>
 
-<!-- Ambient background -->
-<div class="ambient" aria-hidden="true">
-    <div class="blob blob-x"></div>
-    <div class="blob blob-o"></div>
-    <div class="blob blob-gold"></div>
-</div>
+<!-- Three.js animated dotted surface -->
+<div class="dotted-surface" id="dotted-surface" aria-hidden="true"></div>
+
+<!-- Soft glow centerpiece -->
+<div class="ambient-glow" aria-hidden="true"></div>
 
 <div class="container">
     <header class="hero">
@@ -25,7 +25,6 @@
             <span class="title-tac">Tac</span>
             <span class="title-toe">Toe</span>
         </h1>
-        <p class="subtitle">Distributed AI Showdown</p>
     </header>
 
     <div class="layout">
