@@ -1,5 +1,11 @@
 package com.flamingo.session.service;
 
+import java.time.Instant;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.flamingo.session.client.GameEngineClient;
 import com.flamingo.session.domain.*;
 import com.flamingo.session.dto.SessionDetailResponse;
@@ -8,12 +14,8 @@ import com.flamingo.session.exception.SessionAlreadyRunningException;
 import com.flamingo.session.exception.SessionNotFoundException;
 import com.flamingo.session.repository.MoveRepository;
 import com.flamingo.session.repository.SessionRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -66,6 +68,21 @@ public class SessionService {
         GameSession session = getOrThrow(sessionId);
         session.setStatus(SessionStatus.FINISHED);
         sessionRepository.save(session);
+    }
+
+    /**
+     * Roll back a session from RUNNING to CREATED so the client can retry.
+     * Called when the async simulation is rejected by the executor or throws
+     * before reaching markFinished.
+     */
+    @Transactional
+    public void rollbackToCreated(String sessionId) {
+        sessionRepository.findById(sessionId).ifPresent(session -> {
+            if (session.getStatus() == SessionStatus.RUNNING) {
+                session.setStatus(SessionStatus.CREATED);
+                sessionRepository.save(session);
+            }
+        });
     }
 
     @Transactional(readOnly = true)

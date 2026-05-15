@@ -1,24 +1,30 @@
 package com.flamingo.engine.domain;
 
+import java.time.Instant;
+
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-
-import java.time.Instant;
 
 @Entity
 @Table(name = "games")
 @Getter @Setter @NoArgsConstructor
 public class Game {
 
+    private static final int UUID_LENGTH = 36;
+    private static final int BOARD_CELL_COUNT = 9;
+    private static final String EMPTY_BOARD = "         ";
+    private static final char STARTING_PLAYER = 'X';
+
     @Id
-    @Column(length = 36)
+    @Column(length = UUID_LENGTH)
     private String id;
 
-    @Column(name = "board_state", length = 9, nullable = false)
+    @Column(name = "board_state", length = BOARD_CELL_COUNT, nullable = false)
     private String boardState;
 
     @Column(name = "current_player", columnDefinition = "varchar(1)")
@@ -39,8 +45,8 @@ public class Game {
     public static Game newGame(String id) {
         Game g = new Game();
         g.id = id;
-        g.boardState = "         ";   // 9 spaces — empty board
-        g.currentPlayer = 'X';
+        g.boardState = EMPTY_BOARD;
+        g.currentPlayer = STARTING_PLAYER;
         g.status = GameStatus.IN_PROGRESS;
         return g;
     }

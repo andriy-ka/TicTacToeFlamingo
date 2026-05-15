@@ -1,50 +1,43 @@
 package com.flamingo.engine.controller;
 
-import com.flamingo.engine.domain.Game;
-import com.flamingo.engine.dto.GameStateResponse;
-import com.flamingo.engine.dto.MakeMoveRequest;
-import com.flamingo.engine.service.BoardConverter;
-import com.flamingo.engine.service.GameService;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.flamingo.engine.dto.GameStateResponse;
+import com.flamingo.engine.dto.MakeMoveRequest;
+import com.flamingo.engine.mapper.GameStateMapper;
+import com.flamingo.engine.service.GameService;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
 @RestController
-@RequestMapping("/games")
+@RequestMapping(GameController.GAMES_BASE_PATH)
 @RequiredArgsConstructor
 public class GameController {
 
+    public static final String GAMES_BASE_PATH = "/games";
+    public static final String GAME_ID_PATH = "/{gameId}";
+    public static final String MOVE_PATH = GAME_ID_PATH + "/move";
+
     private final GameService gameService;
-    private final BoardConverter boardConverter;
+    private final GameStateMapper gameStateMapper;
 
     @PostMapping
     public ResponseEntity<GameStateResponse> createGame() {
         return ResponseEntity.status(HttpStatus.CREATED)
-            .body(toResponse(gameService.createGame()));
+            .body(gameStateMapper.toResponse(gameService.createGame()));
     }
 
-    @PostMapping("/{gameId}/move")
+    @PostMapping(MOVE_PATH)
     public GameStateResponse makeMove(@PathVariable String gameId,
                                       @RequestBody @Valid MakeMoveRequest request) {
-        return toResponse(gameService.makeMove(gameId, request.player(), request.row(), request.col()));
+        return gameStateMapper.toResponse(gameService.makeMove(gameId, request.player(), request.row(), request.col()));
     }
 
-    @GetMapping("/{gameId}")
+    @GetMapping(GAME_ID_PATH)
     public GameStateResponse getGame(@PathVariable String gameId) {
-        return toResponse(gameService.getGame(gameId));
-    }
-
-    private GameStateResponse toResponse(Game game) {
-        char[][] charBoard = boardConverter.toCharBoard(game.getBoardState());
-        String[][] board = boardConverter.toStringBoard(charBoard);
-        Character winner = switch (game.getStatus()) {
-            case X_WINS -> 'X';
-            case O_WINS -> 'O';
-            default -> null;
-        };
-        return new GameStateResponse(
-            game.getId(), board, game.getStatus(), game.getCurrentPlayer(), winner);
+        return gameStateMapper.toResponse(gameService.getGame(gameId));
     }
 }

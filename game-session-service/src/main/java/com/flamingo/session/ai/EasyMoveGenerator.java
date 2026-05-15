@@ -1,13 +1,16 @@
 package com.flamingo.session.ai;
 
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import org.springframework.stereotype.Component;
+
 @Component
 public class EasyMoveGenerator implements MoveGenerator {
+
+    static final int BOARD_SIZE = 3;
+    static final char EMPTY_CELL = ' ';
 
     private final Random random = new Random();
 
@@ -19,9 +22,9 @@ public class EasyMoveGenerator implements MoveGenerator {
 
     static List<int[]> emptyCells(char[][] board) {
         List<int[]> cells = new ArrayList<>();
-        for (int r = 0; r < 3; r++)
-            for (int c = 0; c < 3; c++)
-                if (board[r][c] == ' ') cells.add(new int[]{r, c});
+        for (int row = 0; row < BOARD_SIZE; row++)
+            for (int col = 0; col < BOARD_SIZE; col++)
+                if (board[row][col] == EMPTY_CELL) cells.add(new int[]{row, col});
         return cells;
     }
 }

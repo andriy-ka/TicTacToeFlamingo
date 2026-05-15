@@ -1,14 +1,14 @@
 package com.flamingo.session.controller;
 
-import com.flamingo.session.domain.Difficulty;
-import com.flamingo.session.domain.SessionStatus;
-import com.flamingo.session.dto.CreateSessionRequest;
-import com.flamingo.session.dto.SessionDetailResponse;
-import com.flamingo.session.dto.SessionResponse;
-import com.github.tomakehurst.wiremock.WireMockServer;
-import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
-import com.github.tomakehurst.wiremock.stubbing.Scenario;
-import org.junit.jupiter.api.*;
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -22,21 +22,52 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import com.flamingo.session.domain.Difficulty;
+import com.flamingo.session.domain.SessionStatus;
+import com.flamingo.session.dto.CreateSessionRequest;
+import com.flamingo.session.dto.SessionDetailResponse;
+import com.flamingo.session.dto.SessionResponse;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import com.github.tomakehurst.wiremock.stubbing.Scenario;
+
 import reactor.core.publisher.Flux;
-
-import java.time.Duration;
-import java.util.List;
-
-import static com.github.tomakehurst.wiremock.client.WireMock.*;
-import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 class SseStreamIT {
 
+    private static final String POSTGRES_IMAGE = "postgres:16-alpine";
+    private static final String GAME_ENGINE_URL_PROPERTY = "game.engine.url";
+    private static final String LOCALHOST_URL_PREFIX = "http://localhost:";
+    private static final String SESSIONS_PATH = "/sessions";
+    private static final String SESSION_STREAM_TEMPLATE = "/sessions/{id}/stream";
+    private static final String ENGINE_GAMES_PATH = "/games";
+    private static final String GID = "sse-game-id";
+    private static final String ENGINE_GAME_BY_ID_PATH = ENGINE_GAMES_PATH + "/" + GID;
+    private static final String ENGINE_MOVE_PATH = ENGINE_GAME_BY_ID_PATH + "/move";
+    private static final String EVENT_MOVE = "move";
+    private static final String EVENT_GAME_OVER = "game-over";
+    private static final String SCENARIO_NAME = "xwins5";
+    private static final String SCENARIO_STATE_2 = "s2";
+    private static final String SCENARIO_STATE_3 = "s3";
+    private static final String SCENARIO_STATE_4 = "s4";
+    private static final String SCENARIO_STATE_5 = "s5";
+    private static final String EMPTY_BOARD = "         ";
+    private static final String STATUS_IN_PROGRESS = "IN_PROGRESS";
+    private static final String STATUS_X_WINS = "X_WINS";
+    private static final String PLAYER_X = "X";
+    private static final String PLAYER_O = "O";
+    private static final int EXPECTED_MOVE_COUNT = 5;
+    private static final int EXPECTED_GAME_OVER_COUNT = 1;
+    private static final int MOVE_DELAY_MS = 300;
+    private static final int SSE_CONNECT_WAIT_MS = 500;
+    private static final Duration STREAM_TIMEOUT = Duration.ofSeconds(30);
+
     @Container
     @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_IMAGE);
 
     static WireMockServer wireMock;
 
@@ -47,7 +78,7 @@ class SseStreamIT {
     static void props(DynamicPropertyRegistry r) {
         wireMock = new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
         wireMock.start();
-        r.add("game.engine.url", () -> "http://localhost:" + wireMock.port());
+        r.add(GAME_ENGINE_URL_PROPERTY, () -> LOCALHOST_URL_PREFIX + wireMock.port());
     }
 
     @AfterAll
@@ -59,35 +90,32 @@ class SseStreamIT {
     @Autowired
     TestRestTemplate rest;
 
-    private static final String GID = "sse-game-id";
-
     private void stubXWinsIn5() {
-        wireMock.stubFor(post(urlEqualTo("/games"))
-                .willReturn(okJson(state(GID, "         ", "IN_PROGRESS", "X", null))));
+        wireMock.stubFor(post(urlEqualTo(ENGINE_GAMES_PATH))
+                .willReturn(okJson(state(GID, EMPTY_BOARD, STATUS_IN_PROGRESS, PLAYER_X, null))));
 
-        wireMock.stubFor(get(urlEqualTo("/games/" + GID))
-                .willReturn(okJson(state(GID, "         ", "IN_PROGRESS", "X", null))));
+        wireMock.stubFor(get(urlEqualTo(ENGINE_GAME_BY_ID_PATH))
+                .willReturn(okJson(state(GID, EMPTY_BOARD, STATUS_IN_PROGRESS, PLAYER_X, null))));
 
-        String sc = "xwins5";
-        wireMock.stubFor(post(urlEqualTo("/games/" + GID + "/move"))
-                .inScenario(sc).whenScenarioStateIs(Scenario.STARTED)
-                .willReturn(okJson(state(GID, "X        ", "IN_PROGRESS", "O", null)))
-                .willSetStateTo("s2"));
-        wireMock.stubFor(post(urlEqualTo("/games/" + GID + "/move"))
-                .inScenario(sc).whenScenarioStateIs("s2")
-                .willReturn(okJson(state(GID, "X   O    ", "IN_PROGRESS", "X", null)))
-                .willSetStateTo("s3"));
-        wireMock.stubFor(post(urlEqualTo("/games/" + GID + "/move"))
-                .inScenario(sc).whenScenarioStateIs("s3")
-                .willReturn(okJson(state(GID, "XX  O    ", "IN_PROGRESS", "O", null)))
-                .willSetStateTo("s4"));
-        wireMock.stubFor(post(urlEqualTo("/games/" + GID + "/move"))
-                .inScenario(sc).whenScenarioStateIs("s4")
-                .willReturn(okJson(state(GID, "XX  OO   ", "IN_PROGRESS", "X", null)))
-                .willSetStateTo("s5"));
-        wireMock.stubFor(post(urlEqualTo("/games/" + GID + "/move"))
-                .inScenario(sc).whenScenarioStateIs("s5")
-                .willReturn(okJson(state(GID, "XXXOO    ", "X_WINS", null, "X"))));
+        wireMock.stubFor(post(urlEqualTo(ENGINE_MOVE_PATH))
+                .inScenario(SCENARIO_NAME).whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(okJson(state(GID, "X        ", STATUS_IN_PROGRESS, PLAYER_O, null)))
+                .willSetStateTo(SCENARIO_STATE_2));
+        wireMock.stubFor(post(urlEqualTo(ENGINE_MOVE_PATH))
+                .inScenario(SCENARIO_NAME).whenScenarioStateIs(SCENARIO_STATE_2)
+                .willReturn(okJson(state(GID, "X   O    ", STATUS_IN_PROGRESS, PLAYER_X, null)))
+                .willSetStateTo(SCENARIO_STATE_3));
+        wireMock.stubFor(post(urlEqualTo(ENGINE_MOVE_PATH))
+                .inScenario(SCENARIO_NAME).whenScenarioStateIs(SCENARIO_STATE_3)
+                .willReturn(okJson(state(GID, "XX  O    ", STATUS_IN_PROGRESS, PLAYER_O, null)))
+                .willSetStateTo(SCENARIO_STATE_4));
+        wireMock.stubFor(post(urlEqualTo(ENGINE_MOVE_PATH))
+                .inScenario(SCENARIO_NAME).whenScenarioStateIs(SCENARIO_STATE_4)
+                .willReturn(okJson(state(GID, "XX  OO   ", STATUS_IN_PROGRESS, PLAYER_X, null)))
+                .willSetStateTo(SCENARIO_STATE_5));
+        wireMock.stubFor(post(urlEqualTo(ENGINE_MOVE_PATH))
+                .inScenario(SCENARIO_NAME).whenScenarioStateIs(SCENARIO_STATE_5)
+                .willReturn(okJson(state(GID, "XXXOO    ", STATUS_X_WINS, null, PLAYER_X))));
     }
 
     private String state(String gid, String flat, String status, String cp, String winner) {
@@ -110,40 +138,40 @@ class SseStreamIT {
     void full_game_sse_stream_delivers_5_moves_then_game_over() throws InterruptedException {
         stubXWinsIn5();
 
-        String sessionId = rest.postForObject("/sessions",
-                new CreateSessionRequest(Difficulty.EASY, 300),
+        String sessionId = rest.postForObject(SESSIONS_PATH,
+                new CreateSessionRequest(Difficulty.EASY, MOVE_DELAY_MS),
                 SessionResponse.class).sessionId();
 
-        WebClient client = WebClient.create("http://localhost:" + port);
+        WebClient client = WebClient.create(LOCALHOST_URL_PREFIX + port);
         Flux<ServerSentEvent<String>> stream = client.get()
-                .uri("/sessions/{id}/stream", sessionId)
+                .uri(SESSION_STREAM_TEMPLATE, sessionId)
                 .retrieve()
                 .bodyToFlux(new ParameterizedTypeReference<ServerSentEvent<String>>() {});
 
         var events = stream
-                .takeUntil(e -> "game-over".equals(e.event()))
-                .timeout(Duration.ofSeconds(30))
+                .takeUntil(e -> EVENT_GAME_OVER.equals(e.event()))
+                .timeout(STREAM_TIMEOUT)
                 .collectList()
                 .toFuture();
 
         // Let SSE connection establish before starting simulation
-        Thread.sleep(500);
-        rest.postForEntity("/sessions/" + sessionId + "/simulate", null, Void.class);
+        Thread.sleep(SSE_CONNECT_WAIT_MS);
+        rest.postForEntity(SESSIONS_PATH + "/" + sessionId + "/simulate", null, Void.class);
 
         List<ServerSentEvent<String>> received = events.join();
 
-        long moveCount = received.stream().filter(e -> "move".equals(e.event())).count();
-        long gameOverCount = received.stream().filter(e -> "game-over".equals(e.event())).count();
+        long moveCount = received.stream().filter(e -> EVENT_MOVE.equals(e.event())).count();
+        long gameOverCount = received.stream().filter(e -> EVENT_GAME_OVER.equals(e.event())).count();
 
-        assertThat(moveCount).isEqualTo(5);
-        assertThat(gameOverCount).isEqualTo(1);
+        assertThat(moveCount).isEqualTo(EXPECTED_MOVE_COUNT);
+        assertThat(gameOverCount).isEqualTo(EXPECTED_GAME_OVER_COUNT);
         ServerSentEvent<String> last = received.get(received.size() - 1);
-        assertThat(last.event()).isEqualTo("game-over");
-        assertThat(last.data()).contains("X_WINS");
+        assertThat(last.event()).isEqualTo(EVENT_GAME_OVER);
+        assertThat(last.data()).contains(STATUS_X_WINS);
 
         SessionDetailResponse detail = rest.getForObject(
-                "/sessions/" + sessionId, SessionDetailResponse.class);
+                SESSIONS_PATH + "/" + sessionId, SessionDetailResponse.class);
         assertThat(detail.status()).isEqualTo(SessionStatus.FINISHED);
-        assertThat(detail.moves()).hasSize(5);
+        assertThat(detail.moves()).hasSize(EXPECTED_MOVE_COUNT);
     }
 }

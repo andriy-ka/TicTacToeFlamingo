@@ -1,6 +1,6 @@
 # Flamingo — Distributed Tic Tac Toe
 
-Three Spring Boot microservices play Tic Tac Toe automatically with configurable AI strategies.  
+Three Spring Boot microservices play Tic Tac Toe automatically with configurable strategies.  
 Real-time move updates stream to the browser via SSE (Server-Sent Events).
 
 ## Services
@@ -17,6 +17,35 @@ Real-time move updates stream to the browser via SSE (Server-Sent Events).
 - Java 17+
 - Maven 3.9+
 - Docker + Docker Compose v2
+
+---
+
+## Environment variables (`.env`)
+
+Secrets and connection settings are read from environment variables — none are
+committed to the repo. Before running anything, create a local `.env` from the
+template:
+
+```bash
+cp .env.example .env
+```
+
+Then open `.env` and fill in your local values. The file is gitignored, so it
+will never be pushed.
+
+| Variable | Used by | Notes |
+|----------|---------|-------|
+| `POSTGRES_USER` | docker-compose (`postgres`, healthcheck, service env) | Postgres superuser created on first container start |
+| `POSTGRES_PASSWORD` | docker-compose | Password for `POSTGRES_USER` |
+| `SPRING_DATASOURCE_USERNAME` | `mvn spring-boot:run` (Run Mode 1) | Must match `POSTGRES_USER` |
+| `SPRING_DATASOURCE_PASSWORD` | `mvn spring-boot:run` (Run Mode 1) | Must match `POSTGRES_PASSWORD` |
+| `SPRING_DATASOURCE_URL` | optional override | Defaults to `jdbc:postgresql://localhost:5433/<db>` |
+| `GAME_ENGINE_URL` | optional override | Defaults to `http://localhost:8081` |
+| `SIMULATION_EXECUTOR_CORE_POOL_SIZE` | optional override | Defaults to `5` |
+
+Docker Compose automatically loads `./.env`. For Run Mode 1, export the
+variables in your shell (or use your IDE's run-config env settings) before
+starting the services.
 
 ---
 
