@@ -1,4 +1,4 @@
-# Flamingo — Distributed Tic Tac Toe
+# Distributed Tic Tac Toe
 
 Three Spring Boot microservices play Tic Tac Toe automatically with configurable strategies.  
 Real-time move updates stream to the browser via SSE (Server-Sent Events).
