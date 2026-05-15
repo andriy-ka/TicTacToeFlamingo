@@ -4,60 +4,136 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tic Tac Toe — Distributed</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+<!-- Ambient background -->
+<div class="ambient" aria-hidden="true">
+    <div class="blob blob-x"></div>
+    <div class="blob blob-o"></div>
+    <div class="blob blob-gold"></div>
+</div>
+
 <div class="container">
-    <h1>Tic Tac Toe <span class="subtitle">Distributed</span></h1>
+    <header class="hero">
+        <h1>
+            <span class="title-tic">Tic</span>
+            <span class="title-tac">Tac</span>
+            <span class="title-toe">Toe</span>
+        </h1>
+        <p class="subtitle">Distributed AI Showdown</p>
+    </header>
 
     <div class="layout">
 
         <!-- Left panel: controls -->
-        <div class="panel controls-panel">
-            <div class="section">
-                <div class="section-label">Difficulty</div>
-                <div class="difficulty-group">
-                    <button class="difficulty-btn active" data-difficulty="EASY">Easy</button>
-                    <button class="difficulty-btn" data-difficulty="MEDIUM">Medium</button>
-                    <button class="difficulty-btn" data-difficulty="HARD">Hard</button>
+        <aside class="panel controls-panel">
+            <section class="section">
+                <div class="section-label">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 9.1 8.9 2 9.7l5.5 4.8L5.8 22 12 18l6.2 4-1.7-7.5L22 9.7l-7.1-.8L12 2z"/></svg>
+                    Difficulty
                 </div>
-            </div>
+                <div class="difficulty-group" role="radiogroup" aria-label="AI Difficulty">
+                    <button class="difficulty-btn active" data-difficulty="EASY" role="radio" aria-checked="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                        Easy
+                    </button>
+                    <button class="difficulty-btn" data-difficulty="MEDIUM" role="radio" aria-checked="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        Medium
+                    </button>
+                    <button class="difficulty-btn" data-difficulty="HARD" role="radio" aria-checked="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                        Hard
+                    </button>
+                </div>
+            </section>
 
-            <div class="section">
-                <div class="section-label">Move Delay: <span id="delay-value">500ms</span></div>
-                <input type="range" id="delay-slider" min="100" max="3000" value="500" step="100">
-            </div>
+            <section class="section">
+                <div class="section-label">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Move Delay
+                    <span class="section-value" id="delay-value">500ms</span>
+                </div>
+                <input type="range" id="delay-slider" min="100" max="3000" value="500" step="100" aria-label="Move delay in milliseconds">
+                <div class="slider-scale">
+                    <span>Fast</span>
+                    <span>Slow</span>
+                </div>
+            </section>
 
-            <button id="start-btn" class="start-btn">&#9654; Start Simulation</button>
+            <button id="start-btn" class="start-btn" type="button">
+                <span class="start-btn-content">
+                    <svg class="start-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                    <span class="start-btn-label">Start Simulation</span>
+                </span>
+                <span class="start-btn-spinner" aria-hidden="true"></span>
+            </button>
 
-            <div class="section status-section">
+            <section class="status-section">
                 <div class="sse-indicator">
-                    <span id="sse-dot" class="sse-dot"></span>
-                    <span id="sse-label">SSE disconnected</span>
+                    <span id="sse-dot" class="sse-dot" aria-hidden="true">
+                        <span class="sse-pulse"></span>
+                    </span>
+                    <span id="sse-label">Disconnected</span>
                 </div>
-                <div id="status-badge" class="status-badge">Ready</div>
-            </div>
-        </div>
+                <div id="status-badge" class="status-badge" role="status" aria-live="polite">Ready to play</div>
+            </section>
+        </aside>
 
         <!-- Right panel: board + log -->
-        <div class="panel game-panel">
-            <div class="board">
-                <div class="cell" data-row="0" data-col="0"></div>
-                <div class="cell" data-row="0" data-col="1"></div>
-                <div class="cell" data-row="0" data-col="2"></div>
-                <div class="cell" data-row="1" data-col="0"></div>
-                <div class="cell" data-row="1" data-col="1"></div>
-                <div class="cell" data-row="1" data-col="2"></div>
-                <div class="cell" data-row="2" data-col="0"></div>
-                <div class="cell" data-row="2" data-col="1"></div>
-                <div class="cell" data-row="2" data-col="2"></div>
+        <section class="panel game-panel">
+
+            <div class="scoreboard" aria-label="Score">
+                <div class="score-item score-x">
+                    <span class="score-mark">X</span>
+                    <span class="score-value" id="score-x">0</span>
+                    <span class="score-tag">wins</span>
+                </div>
+                <div class="score-item score-draw">
+                    <span class="score-mark">–</span>
+                    <span class="score-value" id="score-d">0</span>
+                    <span class="score-tag">draws</span>
+                </div>
+                <div class="score-item score-o">
+                    <span class="score-mark">O</span>
+                    <span class="score-value" id="score-o">0</span>
+                    <span class="score-tag">wins</span>
+                </div>
+            </div>
+
+            <div class="board-wrap">
+                <div class="board" id="board">
+                    <div class="cell" data-row="0" data-col="0"></div>
+                    <div class="cell" data-row="0" data-col="1"></div>
+                    <div class="cell" data-row="0" data-col="2"></div>
+                    <div class="cell" data-row="1" data-col="0"></div>
+                    <div class="cell" data-row="1" data-col="1"></div>
+                    <div class="cell" data-row="1" data-col="2"></div>
+                    <div class="cell" data-row="2" data-col="0"></div>
+                    <div class="cell" data-row="2" data-col="1"></div>
+                    <div class="cell" data-row="2" data-col="2"></div>
+                    <svg class="win-line" id="win-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                        <line x1="0" y1="0" x2="0" y2="0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="confetti" id="confetti" aria-hidden="true"></div>
             </div>
 
             <div class="log-section">
-                <div class="log-title">Move History</div>
-                <div id="move-log" class="move-log"></div>
+                <div class="log-title">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
+                    Move History
+                </div>
+                <div id="move-log" class="move-log">
+                    <div class="log-empty">No moves yet. Press <strong>Start Simulation</strong> to watch two AIs duel.</div>
+                </div>
             </div>
-        </div>
+        </section>
 
     </div>
 </div>
