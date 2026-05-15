@@ -23,7 +23,7 @@ public class Move {
     @Column(name = "move_number", nullable = false)
     private int moveNumber;
 
-    @Column(nullable = false, length = 1)
+    @Column(nullable = false, columnDefinition = "varchar(1)")
     private char player;
 
     @Column(name = "row_pos", nullable = false)
